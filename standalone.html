@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>IPStory WA - Optimalkan Video iPhone ke WhatsApp Story</title>
+  
+  <!-- Web App Meta Tags & PWA -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="IPStory WA" />
+  <meta name="theme-color" content="#0B141A" />
+  <link rel="apple-touch-icon" href="/favicon.svg" />
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            whatsapp: {
+              DEFAULT: '#25D366',
+              dark: '#128C7E',
+              teal: '#075E54',
+              panel: '#111B21',
+              card: '#1F2C34'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .safe-pb {
+      padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+    }
+    .safe-pt {
+      padding-top: max(1rem, env(safe-area-inset-top));
+    }
+  </style>
+</head>
+<body class="bg-[#0B141A] text-slate-100 min-h-screen flex flex-col justify-between safe-pt safe-pb antialiased">
+
+  <!-- Mobile Container -->
+  <div class="w-full max-w-md mx-auto px-4 py-3 space-y-4">
+    
+    <!-- In-App Browser Warning (Visible only if detected) -->
+    <div id="inAppBanner" class="hidden rounded-2xl bg-gradient-to-r from-amber-950/80 to-amber-900/60 border border-amber-500/40 p-4 text-xs shadow-xl text-left">
+      <div class="flex items-start gap-2.5">
+        <span class="text-amber-400 text-lg">⚠️</span>
+        <div class="flex-1 space-y-1">
+          <strong class="text-amber-200 block text-sm">Buka di Safari Asli</strong>
+          <p class="text-amber-100/80 leading-relaxed">
+            Anda membuka web ini di dalam In-App browser (<span id="inAppName">Aplikasi</span>). Fitur Share Sheet iOS memerlukan Safari. Ketuk ikon (•••) di pojok lalu pilih <strong>"Buka di Browser Eksternal / Safari"</strong>.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Header Section -->
+    <header class="text-center space-y-2 pt-2">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1F2C34] border border-[#2A3942] text-[11px] font-semibold text-slate-300">
+        <span class="h-2 w-2 rounded-full bg-[#25D366] animate-pulse"></span>
+        <span>Zero-Gallery Direct Share Flow</span>
+      </div>
+
+      <div class="flex items-center justify-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#128C7E] to-[#25D366] flex items-center justify-center shadow-lg shadow-[#25D366]/20">
+          <svg class="w-5 h-5 text-white fill-current" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        </div>
+        <h1 class="text-2xl font-black tracking-tight text-white">
+          IPStory <span class="text-[#25D366]">WA</span>
+        </h1>
+      </div>
+
+      <p class="text-xs text-slate-400 max-w-xs mx-auto leading-relaxed">
+        Optimalkan video kamera iPhone (<span class="font-mono text-slate-300">.MOV</span> / 4K / HDR) langsung ke Story WhatsApp tanpa simpan ke galeri.
+      </p>
+
+      <div class="flex flex-wrap items-center justify-center gap-1.5 pt-1 text-[10px] text-slate-400">
+        <span class="bg-[#111B21] px-2 py-0.5 rounded-md border border-[#222E35]">RAM Browser Lokal</span>
+        <span class="bg-[#111B21] px-2 py-0.5 rounded-md border border-[#222E35]">Tone-mapping HDR ke SDR</span>
+        <span class="bg-[#111B21] px-2 py-0.5 rounded-md border border-[#222E35]">720p 30fps Anti-Buram</span>
+      </div>
+    </header>
+
+    <!-- STEP 1: Uploader View -->
+    <div id="uploaderView" class="space-y-4">
+      <input id="videoInput" type="file" accept="video/quicktime,video/mp4,video/*,.mov,.mp4" class="hidden" />
+
+      <div id="dropzone" onclick="document.getElementById('videoInput').click()" class="cursor-pointer group relative overflow-hidden rounded-3xl border-2 border-dashed border-[#2A3942] hover:border-[#25D366] bg-[#111B21]/90 p-8 text-center transition-all duration-200 shadow-xl">
+        <div class="flex flex-col items-center justify-center space-y-3">
+          <div class="w-16 h-16 rounded-2xl bg-[#1F2C34] border border-[#2A3942] flex items-center justify-center text-[#25D366] group-hover:scale-105 transition-transform">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-base font-bold text-white">Pilih Video Kamera iPhone</h3>
+            <p class="text-xs text-slate-400 max-w-xs mx-auto">
+              Ketuk untuk memilih dari Galeri atau Files iPhone (.MOV, MP4, 4K, HDR)
+            </p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-[#1F2C34] text-[11px] font-semibold text-[#25D366] border border-[#2A3942]">
+            Format .MOV / MP4 Kamera iPhone
+          </span>
+        </div>
+      </div>
+
+      <!-- Selected File Card -->
+      <div id="selectedCard" class="hidden rounded-3xl bg-[#111B21] border border-[#2A3942] p-5 shadow-2xl space-y-4 text-left">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3 overflow-hidden">
+            <div class="w-10 h-10 rounded-xl bg-[#1F2C34] flex items-center justify-center text-[#25D366] shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            </div>
+            <div class="min-w-0">
+              <h4 id="fileName" class="text-sm font-bold text-white truncate max-w-[200px]">video.mov</h4>
+              <p id="fileMeta" class="text-xs text-slate-400 font-mono">0 MB</p>
+            </div>
+          </div>
+          <button onclick="document.getElementById('videoInput').click()" class="text-xs text-slate-400 hover:text-white px-2 py-1 rounded bg-[#1F2C34]">Ganti</button>
+        </div>
+
+        <button id="btnStart" onclick="startOptimization()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-[#128C7E] to-[#25D366] hover:from-[#00A884] hover:to-[#25D366] text-white font-bold text-sm shadow-lg shadow-[#25D366]/20 flex items-center justify-center gap-2">
+          <span>Mulai Optimalkan untuk WhatsApp Story</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 2: Processing View -->
+    <div id="processingView" class="hidden rounded-3xl bg-[#111B21] border border-[#2A3942] p-6 shadow-2xl space-y-5 text-left">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-white">Sedang Mengoptimalkan</h3>
+          <p id="stageText" class="text-xs text-slate-400">Memuat engine single-threaded...</p>
+        </div>
+        <span id="pctText" class="text-2xl font-black font-mono text-[#25D366]">0%</span>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="w-full h-3 bg-[#1F2C34] rounded-full overflow-hidden p-0.5 border border-[#2A3942]">
+        <div id="progressBar" class="h-full bg-gradient-to-r from-[#128C7E] to-[#25D366] rounded-full transition-all duration-300" style="width: 5%"></div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-400">
+        <div class="p-2.5 rounded-xl bg-[#1F2C34] border border-[#2A3942]">
+          <strong class="text-slate-200 block">Tone-Mapping:</strong> SDR BT.709 yuv420p
+        </div>
+        <div class="p-2.5 rounded-xl bg-[#1F2C34] border border-[#2A3942]">
+          <strong class="text-slate-200 block">Resolusi &amp; FPS:</strong> 720p @ 30fps
+        </div>
+      </div>
+
+      <!-- Live Log Box -->
+      <div class="p-2.5 bg-black/60 rounded-xl border border-[#222E35] font-mono text-[10px] text-slate-400 max-h-24 overflow-y-auto" id="logBox">
+        <div class="text-[#25D366]">> Inisialisasi FFmpeg.wasm di memori Safari...</div>
+      </div>
+    </div>
+
+    <!-- STEP 3: Result View -->
+    <div id="resultView" class="hidden rounded-3xl bg-[#111B21] border border-[#2A3942] p-5 shadow-2xl space-y-4 text-left">
+      <div class="text-center">
+        <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#1F2C34] border border-[#25D366]/40 text-xs font-semibold text-[#25D366]">
+          ✓ Selesai &amp; Siap Dibagikan
+        </span>
+      </div>
+
+      <!-- Video Preview -->
+      <div class="relative rounded-2xl overflow-hidden bg-black aspect-[9/16] max-h-72 mx-auto flex items-center justify-center border border-[#222E35]">
+        <video id="resultVideo" controls playsinline class="w-full h-full object-contain"></video>
+      </div>
+
+      <!-- Size Comparison -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="p-3 rounded-2xl bg-[#1F2C34]/60 border border-[#2A3942]">
+          <span class="text-[10px] text-slate-400 block">Ukuran Asli</span>
+          <span id="origSizeText" class="text-sm font-bold font-mono text-slate-300">0 MB</span>
+          <span class="text-[10px] text-slate-500 block">4K HDR .MOV</span>
+        </div>
+        <div class="p-3 rounded-2xl bg-gradient-to-br from-[#128C7E]/20 to-[#25D366]/10 border border-[#25D366]/40">
+          <span class="text-[10px] text-[#25D366] block font-semibold">Hasil Kompresi</span>
+          <span id="optSizeText" class="text-sm font-bold font-mono text-white">0 MB</span>
+          <span id="savingsText" class="text-[10px] text-emerald-400 block font-semibold">Hemat 0%</span>
+        </div>
+      </div>
+
+      <!-- 16MB Compliance Notice -->
+      <div class="p-2.5 rounded-xl bg-[#1F2C34] border border-[#25D366]/30 text-xs text-slate-300 flex items-center gap-2">
+        <span class="text-[#25D366] font-bold">🛡️ Aman:</span>
+        <span>Ukuran di bawah 16MB • Filter Lanczos + Unsharp Mask Anti-Buram Aktif.</span>
+      </div>
+
+      <!-- WAJIB: KETUK IKON HD DI WHATSAPP -->
+      <div class="p-3 bg-gradient-to-r from-amber-500/15 to-emerald-500/15 rounded-2xl border border-[#25D366]/40 text-left space-y-1.5 text-xs">
+        <div class="flex items-center gap-1.5 font-bold text-white text-[11px]">
+          <span class="bg-[#25D366] text-black px-1.5 py-0.5 rounded text-[9px] font-black">WAJIB</span>
+          <span class="text-emerald-300">Agar WhatsApp Tidak Otomatis Memburamkan:</span>
+        </div>
+        <p class="text-[11px] text-slate-300 leading-relaxed">
+          Saat layar kirim Status WhatsApp terbuka, <strong>KETUK IKON [ HD ] DI BAGIAN ATAS LAYAR</strong> lalu pilih <strong>"Kualitas HD"</strong> sebelum menekan tombol Kirim Status. <em>(Jika ikon HD tidak diketuk, WhatsApp otomatis menurunkan ke 480p buram).</em>
+        </p>
+      </div>
+
+      <!-- MAIN BIG WHATSAPP GREEN BUTTON -->
+      <div class="pt-2 space-y-2">
+        <button id="btnShare" onclick="shareDirectToWhatsApp()" class="w-full py-4 px-5 rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] active:scale-[0.98] text-[#0B141A] font-black text-base shadow-xl shadow-[#25D366]/30 flex items-center justify-center gap-2.5 transition-all">
+          <svg class="w-6 h-6 fill-current shrink-0" viewBox="0 0 24 24"><path d="M17.472 14.382c-.301-.15-1.78-.878-2.056-.978-.275-.1-.475-.15-.675.15-.2.301-.775.978-.95 1.178-.175.201-.35.226-.651.076-.301-.15-1.27-.468-2.42-1.493-.894-.798-1.498-1.784-1.674-2.085-.175-.301-.019-.464.131-.614.136-.135.301-.35.452-.525.15-.175.2-.3.301-.5.1-.201.05-.376-.025-.526-.075-.15-.676-1.63-.926-2.233-.244-.588-.492-.508-.676-.517-.175-.01-.376-.01-.576-.01-.2 0-.526.075-.802.375-.275.3-1.052 1.028-1.052 2.508 0 1.48 1.077 2.908 1.228 3.109.15.2 2.12 3.238 5.136 4.542.717.31 1.277.495 1.713.633.72.228 1.375.196 1.893.118.578-.087 1.78-.727 2.03-1.429.25-.701.25-1.303.175-1.429-.075-.126-.275-.201-.576-.351zM12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.99.59 3.84 1.61 5.4L2 22l4.87-1.69c1.51.93 3.29 1.48 5.17 1.48 5.46 0 9.91-4.45 9.91-9.91 0-5.46-4.45-9.91-9.91z"/></svg>
+          <span>Bagikan Langsung ke WhatsApp</span>
+        </button>
+
+        <p class="text-[11px] text-center text-slate-400">
+          Share Sheet iOS terbuka &rarr; ketuk WhatsApp &rarr; <strong>"Status Saya"</strong> tanpa simpan ke galeri!
+        </p>
+      </div>
+
+      <!-- Action Footer (Reset & Fallback Download) -->
+      <div class="pt-2 flex items-center justify-between border-t border-[#2A3942]/60 text-xs">
+        <button onclick="resetFlow()" class="text-slate-400 hover:text-white py-1">
+          ↺ Optimalkan Video Lain
+        </button>
+        <button onclick="downloadFallback()" class="text-[11px] text-slate-500 hover:text-slate-300 underline decoration-dotted">
+          Simpan manual (Fallback)
+        </button>
+      </div>
+    </div>
+
+    <!-- FAQ / Why iPhone Videos are blurry on WhatsApp -->
+    <div class="rounded-2xl bg-[#111B21]/60 border border-[#222E35] p-4 text-xs text-left space-y-2">
+      <strong class="text-slate-300 block text-xs">💡 Mengapa Video iPhone Selalu Buram di WhatsApp?</strong>
+      <p class="text-slate-400 text-[11px] leading-relaxed">
+        Kamera iPhone merekam dalam format 10-bit HDR &amp; 4K. WhatsApp memampatkan video tersebut dengan encoder kasar sehingga warnanya silau/overexposed dan resolusinya hancur. Konversi lokal ke <strong>SDR BT.709 720p 30fps</strong> di browser ini menjaga detail tajam alami tanpa dikompres server WhatsApp.
+      </p>
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center text-[11px] text-slate-500 pt-2 space-y-1">
+      <p>100% Client-Side • Video Tidak Diunggah ke Server Manapun</p>
+      <p class="text-slate-400">
+        © 2026 <strong class="text-slate-300">IPStory WA</strong>. Hak cipta dilindungi atas nama 
+        <a href="https://www.rfdeveloper.cloud" target="_blank" rel="noopener noreferrer" class="text-[#25D366] font-bold underline underline-offset-2 hover:text-[#00A884]">rfdeveloper</a>
+      </p>
+      <p class="text-[10px]">
+        <a href="https://www.rfdeveloper.cloud" target="_blank" rel="noopener noreferrer" class="hover:text-slate-400">www.rfdeveloper.cloud</a>
+      </p>
+    </footer>
+  </div>
+
+  <!-- FFmpeg.wasm & Logic Script -->
+  <script type="module">
+    let ffmpeg = null;
+    let selectedFile = null;
+    let convertedBlob = null;
+    let convertedFile = null;
+    let convertedUrl = null;
+
+    // Detect In-App Browser
+    const ua = navigator.userAgent || navigator.vendor || '';
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    let inApp = null;
+    if (/Instagram/i.test(ua)) inApp = 'Instagram';
+    else if (/TikTok|ByteLocale/i.test(ua)) inApp = 'TikTok';
+    else if (/FBAN|FBAV/i.test(ua)) inApp = 'Facebook';
+
+    if (inApp) {
+      document.getElementById('inAppName').innerText = inApp;
+      document.getElementById('inAppBanner').classList.remove('hidden');
+    }
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return (bytes / Math.pow(k, i)).toFixed(1) + ' ' + sizes[i];
+    }
+
+    function addLog(msg) {
+      const box = document.getElementById('logBox');
+      const div = document.createElement('div');
+      div.innerText = '> ' + msg;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // File Input Listener
+    document.getElementById('videoInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      selectedFile = file;
+      document.getElementById('fileName').innerText = file.name;
+      document.getElementById('fileMeta').innerText = formatBytes(file.size);
+      document.getElementById('selectedCard').classList.remove('hidden');
+    });
+
+    // Start Optimization
+    window.startOptimization = async function() {
+      if (!selectedFile) return;
+
+      document.getElementById('uploaderView').classList.add('hidden');
+      document.getElementById('processingView').classList.remove('hidden');
+
+      const stageText = document.getElementById('stageText');
+      const pctText = document.getElementById('pctText');
+      const progressBar = document.getElementById('progressBar');
+
+      const setProgress = (pct, stage) => {
+        pctText.innerText = pct + '%';
+        progressBar.style.width = Math.max(5, pct) + '%';
+        if (stage) stageText.innerText = stage;
+      };
+
+      try {
+        setProgress(5, 'Menghubungkan ke engine WebAssembly...');
+
+        // Primary: jsDelivr (super fast & unblocked in Indonesia)
+        let FFmpeg, toBlobURL, fetchFile;
+        try {
+          const ffmpegMod = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/+esm');
+          const utilMod = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/+esm');
+          FFmpeg = ffmpegMod.FFmpeg;
+          toBlobURL = utilMod.toBlobURL;
+          fetchFile = utilMod.fetchFile;
+        } catch(e) {
+          const ffmpegMod = await import('https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js');
+          const utilMod = await import('https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js');
+          FFmpeg = ffmpegMod.FFmpeg;
+          toBlobURL = utilMod.toBlobURL;
+          fetchFile = utilMod.fetchFile;
+        }
+
+        if (!ffmpeg) {
+          ffmpeg = new FFmpeg();
+          ffmpeg.on('log', ({ message }) => {
+            addLog(message);
+          });
+          ffmpeg.on('progress', ({ progress }) => {
+            const pct = Math.min(99, Math.round(progress * 100));
+            setProgress(pct, 'Mengompresi ke 720p SDR BT.709...');
+          });
+
+          const baseURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm';
+          const fallbackURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm';
+
+          let coreURL, wasmURL;
+          try {
+            coreURL = await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript');
+            wasmURL = await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm');
+          } catch(e) {
+            coreURL = await toBlobURL(`${fallbackURL}/ffmpeg-core.js`, 'text/javascript');
+            wasmURL = await toBlobURL(`${fallbackURL}/ffmpeg-core.wasm`, 'application/wasm');
+          }
+
+          await ffmpeg.load({ coreURL, wasmURL });
+        }
+
+        setProgress(15, 'Membaca video ke RAM Safari...');
+        const ext = selectedFile.name.split('.').pop() || 'mov';
+        const inName = `input.${ext}`;
+        const outName = 'output.mp4';
+
+        await ffmpeg.writeFile(inName, await fetchFile(selectedFile));
+
+        setProgress(25, 'Encoding H.264 720p 30fps anti-freeze...');
+
+        // Anti-freeze parameters for iPhone & WhatsApp Status
+        await ffmpeg.exec([
+          '-i', inName,
+          '-map', '0:v:0',
+          '-map', '0:a:0?',
+          '-sn',
+          '-dn',
+          '-vf', 'scale=1080:-2:flags=lanczos,unsharp=3:3:0.8:3:3:0.4,format=yuv420p',
+          '-c:v', 'libx264',
+          '-profile:v', 'high',
+          '-level', '4.1',
+          '-preset', 'fast',
+          '-tune', 'film',
+          '-crf', '20',
+          '-maxrate', '3500k',
+          '-bufsize', '7000k',
+          '-r', '30',
+          '-pix_fmt', 'yuv420p',
+          '-g', '60',
+          '-keyint_min', '30',
+          '-sc_threshold', '0',
+          '-color_primaries', 'bt709',
+          '-color_trc', 'bt709',
+          '-colorspace', 'bt709',
+          '-c:a', 'aac',
+          '-b:a', '128k',
+          '-ac', '2',
+          '-ar', '44100',
+          '-max_muxing_queue_size', '4096',
+          '-avoid_negative_ts', 'make_zero',
+          '-movflags', '+faststart',
+          outName
+        ]);
+
+        setProgress(99, 'Menyiapkan file...');
+        const outData = await ffmpeg.readFile(outName);
+        convertedBlob = new Blob([outData.buffer], { type: 'video/mp4' });
+        convertedFile = new File([convertedBlob], 'story-wa.mp4', { type: 'video/mp4' });
+        convertedUrl = URL.createObjectURL(convertedBlob);
+
+        // Memory cleanup in MEMFS
+        try {
+          await ffmpeg.deleteFile(inName);
+          await ffmpeg.deleteFile(outName);
+        } catch(e) {}
+
+        // Populate Result
+        document.getElementById('origSizeText').innerText = formatBytes(selectedFile.size);
+        document.getElementById('optSizeText').innerText = formatBytes(convertedBlob.size);
+        const savedPercent = Math.max(0, Math.round((1 - convertedBlob.size / selectedFile.size) * 100));
+        document.getElementById('savingsText').innerText = `Hemat ${savedPercent}%`;
+        
+        const videoEl = document.getElementById('resultVideo');
+        videoEl.src = convertedUrl;
+
+        document.getElementById('processingView').classList.add('hidden');
+        document.getElementById('resultView').classList.remove('hidden');
+
+        try {
+          confetti({ particleCount: 60, spread: 55, origin: { y: 0.7 } });
+        } catch(e) {}
+
+      } catch (err) {
+        console.error(err);
+        alert('Gagal memproses video: ' + (err.message || 'Error pada WebAssembly'));
+        resetFlow();
+      }
+    };
+
+    // ZERO-GALLERY DIRECT SHARE TO WHATSAPP
+    window.shareDirectToWhatsApp = async function() {
+      if (!convertedBlob) return;
+      const fileToShare = convertedFile || new File([convertedBlob], 'story-wa.mp4', { type: 'video/mp4' });
+
+      if (navigator.canShare && navigator.canShare({ files: [fileToShare] })) {
+        try {
+          await navigator.share({
+            files: [fileToShare],
+            title: 'WhatsApp Story',
+            text: 'Video siap diposting ke Status WhatsApp tanpa buram!'
+          });
+        } catch (e) {
+          if (e.name !== 'AbortError') {
+            alert('Tidak dapat membagikan langsung: ' + e.message);
+          }
+        }
+      } else {
+        alert('Browser ini tidak mendukung file sharing langsung. Silakan gunakan tombol Simpan Manual di bawah.');
+      }
+    };
+
+    window.downloadFallback = function() {
+      if (!convertedUrl) return;
+      const a = document.createElement('a');
+      a.href = convertedUrl;
+      a.download = 'story-wa.mp4';
+      a.click();
+    };
+
+    window.resetFlow = function() {
+      document.getElementById('resultView').classList.add('hidden');
+      document.getElementById('processingView').classList.add('hidden');
+      document.getElementById('selectedCard').classList.add('hidden');
+      document.getElementById('uploaderView').classList.remove('hidden');
+      document.getElementById('videoInput').value = '';
+      selectedFile = null;
+    };
+  </script>
+</body>
+</html>

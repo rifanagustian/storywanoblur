@@ -1,0 +1,10 @@
+# Ignore heavy Android source code and builds
+android-app/
+
+# Ignore root APK builds (we keep public/IPStory-WA-release.apk)
+/IPStory-WA-*.apk
+!/public/IPStory-WA-release.apk
+
+# Ignore local caches
+.git/
+node_modules/

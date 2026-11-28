@@ -1,0 +1,18 @@
+{
+  "name": "IPStory WA - WhatsApp Story Video Optimizer",
+  "short_name": "IPStory WA",
+  "description": "Optimalkan video iPhone 4K/HDR langsung ke WhatsApp Story tanpa simpan ke galeri.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B141A",
+  "theme_color": "#0B141A",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

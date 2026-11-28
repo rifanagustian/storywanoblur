@@ -1,0 +1,40 @@
+# ==============================================================================
+# IPStory WA - Apache / LiteSpeed Configuration for Jagoan Hosting (cPanel)
+# ==============================================================================
+
+# 1. Paksa HTTPS (Wajib untuk Web Share API & WebAssembly)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTPS} off
+    RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# 2. Header Keamanan Wajib untuk FFmpeg.wasm & SharedArrayBuffer (COOP & COEP)
+<IfModule mod_headers.c>
+    Header set Cross-Origin-Opener-Policy "same-origin"
+    Header set Cross-Origin-Embedder-Policy "require-corp"
+    Header set Cross-Origin-Resource-Policy "cross-origin"
+    Header set Access-Control-Allow-Origin "*"
+</IfModule>
+
+# 3. MIME Types untuk WebAssembly & Video MP4
+<IfModule mod_mime.c>
+    AddType application/wasm .wasm
+    AddType video/mp4 .mp4
+    AddType image/svg+xml .svg
+</IfModule>
+
+# 4. Single-Page Application (SPA) Fallback ke index.html
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+    RewriteRule ^index\.html$ - [L]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule . /index.html [L]
+</IfModule>
+
+# 5. Gzip / Deflate Compression untuk Performa Cepat
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css application/javascript application/json application/wasm
+</IfModule>
