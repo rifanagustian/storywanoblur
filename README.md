@@ -1,4 +1,4 @@
-# IPStory WA - Zero-Gallery WhatsApp Story Video Optimizer
+# IPStory WA - Zero-Gallery WhatsApp Story Video Optimizer (storywanoblur)
 
 Aplikasi web modern (*Single-Page Application*) berbasis **React 18**, **Tailwind CSS**, dan **FFmpeg.wasm** single-threaded yang dirancang khusus untuk mengoptimalkan video rekaman kamera iPhone (`.MOV`, 4K, 60fps, HDR / Dolby Vision) agar jernih maksimal di WhatsApp Story, dan langsung membagikannya via iOS Share Sheet **tanpa perlu mengunduh atau menyimpan file ke Galeri iPhone**.
 
@@ -142,4 +142,3 @@ Langkah-langkah:
 Hak Cipta © 2026 atas nama **rfdeveloper**.
 Situs Web Resmi: [www.rfdeveloper.cloud](https://www.rfdeveloper.cloud)
 Seluruh hak cipta dilindungi undang-undang.
-
