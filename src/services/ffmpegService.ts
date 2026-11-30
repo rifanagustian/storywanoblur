@@ -303,7 +303,7 @@ export async function optimizeIPhoneVideo(
 
     // 3. Read output from memory filesystem
     const outputData = await ffmpeg.readFile(outputFileName);
-    const outputBytes = (outputData as Uint8Array).buffer;
+    const outputBytes = new Uint8Array(outputData as Uint8Array);
 
     const outputBlob = new Blob([outputBytes], { type: 'video/mp4' });
     const waStoryFile = new File([outputBlob], 'story-wa.mp4', { type: 'video/mp4' });

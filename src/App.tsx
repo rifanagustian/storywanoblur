@@ -7,8 +7,20 @@ import { ResultView } from './components/ResultView';
 import { TipsCard } from './components/TipsCard';
 import { detectBrowser } from './utils/browserDetect';
 import { optimizeIPhoneVideo } from './services/ffmpegService';
+import {
+  startBackgroundKeepAlive,
+  updateBackgroundProgress,
+  notifyBackgroundComplete,
+  stopBackgroundKeepAlive,
+  requestNotificationPermission,
+  getNotificationPermission,
+  saveLastResultToDB,
+  loadLastResultFromDB,
+  clearLastResultFromDB,
+  BackgroundState,
+} from './services/backgroundService';
 import { BrowserInfo, ConversionResult, ProcessingStage, LivePhotoMode } from './types';
-import { AlertCircle, RotateCcw, ShieldCheck } from 'lucide-react';
+import { AlertCircle, RotateCcw, ShieldCheck, CheckCircle2 } from 'lucide-react';
 
 export const App: React.FC = () => {
   const [browserInfo, setBrowserInfo] = useState<BrowserInfo>({
@@ -25,12 +37,44 @@ export const App: React.FC = () => {
   const [logs, setLogs] = useState<string[]>([]);
   const [result, setResult] = useState<ConversionResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [processingStartTime, setProcessingStartTime] = useState<number>(Date.now());
+  const [targetResolution, setTargetResolution] = useState<'720p' | '1080p'>('720p');
+  const [restoredFromCache, setRestoredFromCache] = useState<boolean>(false);
+  const [backgroundState, setBackgroundState] = useState<BackgroundState>({
+    audioKeepAlive: false,
+    wakeLockActive: false,
+    webLockActive: false,
+    notificationPermission: getNotificationPermission(),
+  });
 
   useEffect(() => {
     // Detect environment on client load
     const info = detectBrowser();
     setBrowserInfo(info);
+
+    // Restore completed video from IndexedDB if browser reloaded tab in background
+    let active = true;
+    loadLastResultFromDB().then((cached) => {
+      if (active && cached) {
+        setResult(cached);
+        setStage('completed');
+        setRestoredFromCache(true);
+      }
+    });
+
+    return () => {
+      active = false;
+      stopBackgroundKeepAlive(true);
+    };
   }, []);
+
+  const handleEnableNotifications = async () => {
+    const perm = await requestNotificationPermission();
+    setBackgroundState((prev) => ({
+      ...prev,
+      notificationPermission: perm,
+    }));
+  };
 
   const handleStartConversion = async (
     file: File,
@@ -41,11 +85,24 @@ export const App: React.FC = () => {
     isStaticImage: boolean = false,
     limitStatusDuration: boolean = false
   ) => {
+    // IMPORTANT: Activate Background Keep-Alive synchronously inside the click gesture
+    // before any await so mobile browsers permit silent audio playback & wake lock!
+    const initialBgState = startBackgroundKeepAlive((updated) => {
+      setBackgroundState(updated);
+    });
+    setBackgroundState(initialBgState);
+
+    const startTime = Date.now();
+    setProcessingStartTime(startTime);
+    setTargetResolution(resolution);
+    setRestoredFromCache(false);
     setStage('loading-engine');
     setProgress(5);
     setLogs([]);
     setErrorMessage(null);
-    const startTime = Date.now();
+
+    // Clear old cached video from IndexedDB
+    clearLastResultFromDB();
 
     const addLog = (msg: string) => {
       setLogs((prev) => [...prev, msg]);
@@ -57,7 +114,10 @@ export const App: React.FC = () => {
       else if (livePhotoMode === 'boomerang') modeName = 'Live Photo Boomerang';
       else if (livePhotoMode === 'loop3x') modeName = 'Live Photo Loop 3x';
 
-      addLog(`Memulai optimasi untuk: ${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB) [${modeName}, Target: ${resolution}, Mode: ${speedMode.toUpperCase()}${limitStatusDuration ? ', Max 30s' : ', Durasi Penuh'}]`);
+      addLog(
+        `Memulai optimasi untuk: ${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB) [${modeName}, Target: ${resolution}, Mode: ${speedMode.toUpperCase()}${limitStatusDuration ? ', Max 30s' : ', Durasi Penuh'}]`
+      );
+      addLog('Mode Latar Belakang (Background Keep-Alive + Wake Lock) diaktifkan.');
 
       const output = await optimizeIPhoneVideo(file, {
         resolution,
@@ -68,9 +128,18 @@ export const App: React.FC = () => {
         limitStatusDuration,
         onProgress: (pct) => {
           setProgress(pct);
-          if (pct >= 10 && pct < 30) setStage('reading-file');
-          else if (pct >= 30 && pct < 90) setStage('encoding');
-          else if (pct >= 90) setStage('exporting');
+          let label = 'Memproses Video...';
+          if (pct >= 10 && pct < 30) {
+            setStage('reading-file');
+            label = 'Membaca Data Video...';
+          } else if (pct >= 30 && pct < 90) {
+            setStage('encoding');
+            label = `Encoding ${resolution.toUpperCase()} Anti-Buram...`;
+          } else if (pct >= 90) {
+            setStage('exporting');
+            label = 'Finalisasi MP4 FastStart...';
+          }
+          updateBackgroundProgress(pct, label);
         },
         onLog: (msg) => {
           addLog(msg);
@@ -79,7 +148,7 @@ export const App: React.FC = () => {
 
       const timeElapsed = (Date.now() - startTime) / 1000;
 
-      setResult({
+      const finalResult: ConversionResult = {
         blob: output.blob,
         file: output.file,
         url: output.url,
@@ -89,23 +158,35 @@ export const App: React.FC = () => {
         resolution,
         livePhotoMode,
         isStaticImage,
-      });
+      };
 
+      // Save to IndexedDB so result survives if OS refreshes background tab
+      await saveLastResultToDB(finalResult);
+
+      setResult(finalResult);
       setStage('completed');
+
+      const finalMB = (output.blob.size / (1024 * 1024)).toFixed(2);
+      notifyBackgroundComplete(`Ukuran hasil: ${finalMB} MB (${resolution.toUpperCase()}).`);
+      stopBackgroundKeepAlive(false);
     } catch (err: any) {
       console.error('Proses encoding gagal:', err);
+      stopBackgroundKeepAlive(true);
       setErrorMessage(
-        err.message || 'Terjadi kesalahan saat memproses video. Pastikan RAM Safari cukup dan coba lagi.'
+        err.message || 'Terjadi kesalahan saat memproses video. Pastikan RAM browser cukup dan coba lagi.'
       );
       setStage('error');
     }
   };
 
   const handleReset = () => {
+    stopBackgroundKeepAlive(true);
+    clearLastResultFromDB();
     if (result?.url) {
       URL.revokeObjectURL(result.url);
     }
     setResult(null);
+    setRestoredFromCache(false);
     setStage('idle');
     setProgress(0);
     setLogs([]);
@@ -121,6 +202,16 @@ export const App: React.FC = () => {
 
         {/* Application Header */}
         <Header isIOS={browserInfo.isIOS} canShare={browserInfo.canShareFiles} />
+
+        {/* Restored from background cache notice */}
+        {restoredFromCache && stage === 'completed' && (
+          <div className="p-3 rounded-2xl bg-emerald-950/50 border border-[#25D366]/40 flex items-center gap-2.5 text-xs text-emerald-200 animate-in fade-in">
+            <CheckCircle2 className="w-4 h-4 text-[#25D366] shrink-0" />
+            <span>
+              Hasil optimasi sebelumnya otomatis dipulihkan dari memori lokal setelah halaman berjalan di latar belakang!
+            </span>
+          </div>
+        )}
 
         {/* Dynamic Workflow View */}
         <main className="w-full">
@@ -139,6 +230,10 @@ export const App: React.FC = () => {
               progress={progress}
               stage={stage}
               logs={logs}
+              startTime={processingStartTime}
+              resolution={targetResolution}
+              backgroundState={backgroundState}
+              onEnableNotifications={handleEnableNotifications}
             />
           )}
 
