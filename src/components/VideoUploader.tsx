@@ -10,7 +10,8 @@ interface VideoUploaderProps {
     antiCompressEffect: boolean,
     speedMode: 'fast' | 'quality',
     livePhotoMode: LivePhotoMode,
-    isStaticImage: boolean
+    isStaticImage: boolean,
+    limitStatusDuration: boolean
   ) => void;
   isProcessing: boolean;
 }
@@ -29,6 +30,7 @@ export const VideoUploader: React.FC<VideoUploaderProps> = ({
   const [speedMode, setSpeedMode] = useState<'fast' | 'quality'>('fast');
   const [livePhotoMode, setLivePhotoMode] = useState<LivePhotoMode>('boomerang');
   const [isStaticImage, setIsStaticImage] = useState<boolean>(false);
+  const [limitStatusDuration, setLimitStatusDuration] = useState<boolean>(false);
 
   const checkIsImage = (file: File): boolean => {
     const ext = file.name.split('.').pop()?.toLowerCase() || '';
@@ -88,7 +90,8 @@ export const VideoUploader: React.FC<VideoUploaderProps> = ({
         antiCompressEffect,
         speedMode,
         livePhotoMode,
-        isStaticImage
+        isStaticImage,
+        limitStatusDuration
       );
     }
   };
@@ -372,6 +375,30 @@ export const VideoUploader: React.FC<VideoUploaderProps> = ({
               <div className={`w-5 h-5 rounded-full bg-[#0B141A] shadow-md transform transition-transform ${antiCompressEffect ? 'translate-x-5' : 'translate-x-0'}`} />
             </div>
           </div>
+
+          {/* Optional 30s Limit Toggle (Default OFF - Full Duration) */}
+          {!isStaticImage && livePhotoMode === 'normal' && (
+            <div
+              onClick={() => setLimitStatusDuration(!limitStatusDuration)}
+              className="cursor-pointer p-3.5 rounded-2xl bg-[#1F2C34]/70 border border-[#2A3942] hover:border-[#25D366]/50 transition-all flex items-center justify-between gap-3 text-left"
+            >
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs font-bold text-white">Potong Otomatis 30 Detik</span>
+                  <span className={`text-[9px] font-black px-1.5 py-0.5 rounded ${limitStatusDuration ? 'bg-amber-400 text-black' : 'bg-emerald-950 text-[#25D366] border border-[#25D366]/40'}`}>
+                    {limitStatusDuration ? 'AKTIF (MAX 30s)' : 'NONAKTIF (DURASI PENUH)'}
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-400 leading-tight">
+                  Default nonaktif agar video tidak terpotong 30 detik secara otomatis. Aktifkan hanya jika ingin memangkas klip.
+                </p>
+              </div>
+
+              <div className={`w-11 h-6 rounded-full transition-colors p-0.5 flex items-center shrink-0 ${limitStatusDuration ? 'bg-[#25D366]' : 'bg-[#2A3942]'}`}>
+                <div className={`w-5 h-5 rounded-full bg-[#0B141A] shadow-md transform transition-transform ${limitStatusDuration ? 'translate-x-5' : 'translate-x-0'}`} />
+              </div>
+            </div>
+          )}
 
           {/* Kecepatan Encoding Toggle */}
           <div className="space-y-1.5 text-left">

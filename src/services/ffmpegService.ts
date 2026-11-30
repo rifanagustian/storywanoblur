@@ -173,7 +173,7 @@ export async function optimizeIPhoneVideo(
 
     const is1080p = options?.resolution === '1080p';
     const isSpeedFast = options?.speedMode !== 'quality'; // Fast by default for 3x speedup on iPhone Safari
-    const limit30s = options?.limitStatusDuration !== false; // Limit to 30s max for WhatsApp Status
+    const limit30s = options?.limitStatusDuration === true; // Default OFF: Pertahankan durasi penuh video asli
 
     // Resampling filter: bicubic is 3x faster than Lanczos on mobile CPU with 98% identical visual clarity!
     const scaleFlag = isSpeedFast ? 'bicubic' : 'lanczos';
@@ -204,7 +204,8 @@ export async function optimizeIPhoneVideo(
     else if (livePhotoMode === 'boomerang') modeDescription = 'Live Photo Boomerang (Maju-Mundur)';
     else if (livePhotoMode === 'loop3x') modeDescription = 'Live Photo Loop 3x';
 
-    onLog?.(`Mode: ${modeDescription} [${is1080p ? '1080p' : '720p'}, Preset: ${preset}]...`);
+    const durationLabel = isStaticImage ? '5s' : limit30s ? 'Max 30s' : 'Durasi Penuh';
+    onLog?.(`Mode: ${modeDescription} [${is1080p ? '1080p' : '720p'}, ${durationLabel}, Preset: ${preset}]...`);
 
     // Prepare dynamic command arguments according to media type and mode
     let inputArgs: string[] = [];

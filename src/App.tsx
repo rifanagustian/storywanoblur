@@ -38,7 +38,8 @@ export const App: React.FC = () => {
     antiCompressEffect: boolean = true,
     speedMode: 'fast' | 'quality' = 'fast',
     livePhotoMode: LivePhotoMode = 'normal',
-    isStaticImage: boolean = false
+    isStaticImage: boolean = false,
+    limitStatusDuration: boolean = false
   ) => {
     setStage('loading-engine');
     setProgress(5);
@@ -56,7 +57,7 @@ export const App: React.FC = () => {
       else if (livePhotoMode === 'boomerang') modeName = 'Live Photo Boomerang';
       else if (livePhotoMode === 'loop3x') modeName = 'Live Photo Loop 3x';
 
-      addLog(`Memulai optimasi untuk: ${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB) [${modeName}, Target: ${resolution}, Mode: ${speedMode.toUpperCase()}]`);
+      addLog(`Memulai optimasi untuk: ${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB) [${modeName}, Target: ${resolution}, Mode: ${speedMode.toUpperCase()}${limitStatusDuration ? ', Max 30s' : ', Durasi Penuh'}]`);
 
       const output = await optimizeIPhoneVideo(file, {
         resolution,
@@ -64,6 +65,7 @@ export const App: React.FC = () => {
         speedMode,
         livePhotoMode,
         isStaticImage,
+        limitStatusDuration,
         onProgress: (pct) => {
           setProgress(pct);
           if (pct >= 10 && pct < 30) setStage('reading-file');

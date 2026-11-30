@@ -184,7 +184,7 @@ export const ResultView: React.FC<ResultViewProps> = ({
           <div className="p-3 bg-amber-500/10 rounded-2xl border border-amber-500/30 flex items-center gap-2.5 text-xs text-amber-200">
             <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
             <span>
-              Ukuran video di atas 16MB. Untuk durasi status WhatsApp optimal, potong klip video menjadi maksimal 30 detik.
+              Ukuran video di atas 16MB karena durasi penuh dipertahankan. Gunakan <strong>Cara 1 (Forward dari Chat Sendiri + HD)</strong> di bawah agar kualitas tetap bening maksimal!
             </span>
           </div>
         )}
